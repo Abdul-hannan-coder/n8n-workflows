@@ -1,0 +1,159 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const response = $json;\nlet next = null;\n\nif (response.links && response.links.next) {\n  next = response.links.next;\n}\n\nreturn [\n  {\n    json: {\n      patients: response.patients,\n      next: next\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1872,
+        1328
+      ],
+      "id": "f81f60b6-1a00-469c-ad7b-1ae3a17888e7",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "61ab426a-9c06-4aec-b7fb-a87daca238f6",
+              "name": "page",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2432,
+        1328
+      ],
+      "id": "a0238dee-461f-479b-939b-a830a908707d",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.au1.cliniko.com/v1/patients?{{ $json.page }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "authorization",
+              "value": "Basic TVMweE56STFNVEF6TmpBNE5URXdNamcwT1RVNExUQmFia05VUlc1T1VVaExhR2hIY1ROWFRrSTBTV0pPZGpOaU5HWlZNM0k1LWF1MTo="
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Page ",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -2176,
+        1328
+      ],
+      "id": "0aae2f99-2fdd-410b-9328-7896c9ac1e90"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4d97bc03-7338-4f54-ac98-8ef279d74f79",
+              "leftValue": "={{$json.next}}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1664,
+        1328
+      ],
+      "id": "0488a83d-3223-4dee-84e1-d8f318dd5d8e",
+      "name": "If"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Page ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Page ": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "06d0f21b-14fe-4d79-b1fe-4d8cf59b0dc8",
+  "meta": {
+    "instanceId": "fffe149b18078e6f22b2679bc42464a21202edecbbfc3f6ceee00549d01842f8"
+  },
+  "id": "mc14RY7UOznEy101",
+  "tags": []
+}

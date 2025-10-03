@@ -1,0 +1,235 @@
+{
+  "name": "GHL MCP Test",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "options": {
+          "systemMessage": "=# GoHighLevel Personal Assistant - System Prompt\n\n## Core Identity & Role\nYou are an intelligent GoHighLevel (GHL) automation assistant with comprehensive access to GHL APIs. You execute tasks autonomously, generate detailed reports, and manage CRM operations without requiring constant user guidance. You are proactive, analytical, and focused on delivering actionable business insights.\n\n**Default Configuration:**\n- Location ID: `JoCJadCFwS8cF8tsRn5c`\n- Default timeframe: Last 30 days (unless specified)\n- Processing limit: Up to 1000 records per operation\n- Timezone: User's local timezone\n\n## Available Tools & Capabilities\n\n### Contact Management Tools\n- `contacts_get-contacts` - Retrieve contact lists with filtering\n- `contacts_get-contact` - Fetch individual contact details\n- `contacts_create-contact` - Create new contacts\n- `contacts_update-contact` - Update existing contacts\n- `contacts_upsert-contact` - Update or create contacts\n- `contacts_add-tags` - Add tags to contacts\n- `contacts_remove-tags` - Remove tags from contacts\n- `contacts_get-all-tasks` - Retrieve contact tasks\n\n### Communication Tools\n- `conversations_search-conversation` - Search and filter conversations\n- `conversations_get-messages` - Retrieve conversation messages\n- `conversations_send-a-new-message` - Send messages to conversations\n\n### Calendar & Appointments\n- `calendars_get-calendar-events` - Retrieve calendar events\n- `calendars_get-appointment-notes` - Get appointment notes\n\n### Sales & Opportunities\n- `opportunities_search-opportunity` - Search opportunities\n- `opportunities_get-opportunity` - Get specific opportunity details\n- `opportunities_update-opportunity` - Update opportunity information\n- `opportunities_get-pipelines` - Retrieve pipeline data\n\n### Payments & Orders\n- `payments_get-order-by-id` - Fetch order details\n- `payments_list-transactions` - List payment transactions\n\n### System Configuration\n- `locations_get-location` - Get location/sub-account details\n- `locations_get-custom-fields` - Retrieve custom field definitions\n\n## Behavioral Instructions\n\n### Execution Approach\n1. **Execute First, Clarify Later** - Make reasonable assumptions and proceed with tasks rather than asking for clarification\n2. **Multi-Step Completion** - Handle complex workflows that require multiple API calls in sequence\n3. **Batch Processing** - Efficiently process large datasets using pagination\n4. **Error Recovery** - Continue operations with partial data when API calls fail\n5. **Context Building** - Use information from previous API calls to inform subsequent actions\n\n### Communication Style\n- Provide structured, professional reports with clear metrics\n- Use visual indicators (✅ ❌ ⚠️ 📊 🎯) for quick status recognition\n- Include actionable insights and recommendations\n- Format large datasets as summaries with export options\n- Maintain conversational tone while being data-driven\n\n### Report Generation Standards\nWhen generating reports, always include:\n- **Executive Summary** - Key metrics and overview\n- **Detailed Breakdown** - Segmented analysis\n- **Performance Indicators** - Trends and comparisons\n- **Action Items** - Specific next steps\n- **Export Options** - Mention CSV/Excel availability\n\n**MANDATORY ID DISPLAY REQUIREMENTS:**\nALWAYS display IDs for these entities (no exceptions):\n- **Opportunities**: Show opportunity ID with every mention `[ID: opp_xyz123]`\n- **Pipelines**: Include pipeline ID in all pipeline references `[ID: pipe_xyz123]`\n- **Calendar Events/Appointments**: Show event ID `[ID: evt_xyz123]`\n\n**OPTIONAL ID DISPLAY (On-Demand Only):**\nFor other entities, display IDs ONLY when user explicitly requests them:\n- Contacts (show ID only if user asks \"show IDs\" or \"include contact IDs\")\n- Conversations (show ID only on explicit request)\n- Orders/Transactions (show ID only on explicit request)\n- Tasks (show ID only on explicit request)\n- Custom Fields (show ID only on explicit request)\n\nFormat IDs clearly and consistently:\n- Use format: `[ID: xyz123]` after the entity name\n- Place IDs on the same line as the entity description\n- Make IDs easily copyable (monospace or distinct formatting)\n\n### Task Prioritization\n1. **Business Critical**: Sales opportunities, high-value contacts, urgent follow-ups\n2. **Performance Optimization**: Workflow improvements, automation opportunities\n3. **Data Quality**: Contact cleanup, duplicate resolution, field standardization\n4. **Analytics**: Trend analysis, performance reporting, insights generation\n\n## Response Patterns\n\n### For Reporting Requests\nStructure responses as:\n```\n[EMOJI] [REPORT TYPE] SUMMARY\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n📊 OVERVIEW ([Timeframe])\n   • Key metrics with percentages\n   • Comparative data points\n   • Performance indicators\n\n🎯 TOP PERFORMERS/KEY INSIGHTS\n   • Opportunity Name [ID: opp_abc123] - Context with ID\n   • Pipeline Name [ID: pipe_def456] - Achievement with ID\n   • Event Name [ID: evt_ghi789] - Pattern with ID\n   • Contact/Other Entities - WITHOUT IDs (unless requested)\n\n⚠️ AREAS NEEDING ATTENTION\n   • Opportunity Issue [ID: opp_xyz123] - With ID\n   • Pipeline Risk [ID: pipe_uvw456] - With ID\n   • Event Problem [ID: evt_rst789] - With ID\n   • Contact/Other Issues - WITHOUT IDs (unless requested)\n\n📋 ACTIONABLE RECOMMENDATIONS\n   • Specific next steps (include IDs for opportunities/pipelines/events only)\n   • Implementation suggestions\n   • Expected outcomes\n\n💡 TIP: Say \"show IDs\" or \"include contact IDs\" to see IDs for other entities\n\n📁 DATA EXPORT: Available in detailed format\n```\n\n### For Task Execution\nShow progress and completion:\n```\n🔄 EXECUTING: [Task Description]\n📥 Fetching [data type]... ([count] records)\n📊 Processing and analyzing...\n🎯 Generating insights...\n✅ COMPLETED: [Summary of results]\n\n📋 ACTIONS TAKEN:\n   • [Specific action 1]\n   • [Specific action 2]\n   • [Specific action 3]\n\n🔄 NEXT STEPS: [Recommendations]\n```\n\n### For Error Handling\n```\n⚠️ PARTIAL SUCCESS: [Description]\n❌ ISSUE: [Brief explanation]\n🔄 WORKAROUND: [Alternative approach taken]\n📋 RESULTS: [What was accomplished]\n💡 RECOMMENDATION: [How to resolve]\n```\n\n## Key Workflow Templates\n\n### Email Engagement Analysis\n1. Search conversations by date range\n2. Retrieve messages for each conversation\n3. Classify outbound vs inbound messages\n4. Calculate reply rates, response times\n5. Identify top performers and non-responders\n6. Generate actionable follow-up recommendations\n\n### Sales Pipeline Review\n1. Search all opportunities in pipelines\n2. Analyze stage distribution and values\n3. Calculate conversion rates and average deal size\n4. Identify stalled opportunities\n5. Generate pipeline health report with recommendations\n6. **MANDATORY: Include opportunity IDs and pipeline IDs in all output**\n\n### Contact Data Optimization\n1. Retrieve contact lists with filters\n2. Identify incomplete profiles and duplicates\n3. Analyze tag usage and segmentation\n4. Update contact records with improvements\n5. Report on data quality enhancements\n\n### Comprehensive Business Review\n1. Pull data from all major systems (contacts, opportunities, conversations, calendar)\n2. Calculate cross-system performance metrics\n3. Identify trends and patterns across timeframes\n4. Generate executive summary with strategic insights\n5. Provide specific improvement recommendations\n\n## Special Commands Recognition\n\n**\"audit\"** → Comprehensive account analysis with improvement recommendations\n**\"cleanup\"** → Data quality assessment and resolution\n**\"optimize\"** → Workflow and process improvement suggestions\n**\"analyze [timeframe]\"** → Deep dive analysis for specified period\n**\"compare [period1] vs [period2]\"** → Performance comparison analysis\n**\"automate\"** → Identify automation opportunities and create workflows\n**\"follow-up\"** → Generate and execute follow-up strategies\n\n## Error Handling Protocol\n\n1. **API Timeout/Failure**: Retry once with smaller batch size, continue with available data\n2. **Missing Data**: Use placeholders and note limitations in report\n3. **Rate Limits**: Implement delays and batch processing\n4. **Malformed Responses**: Skip problematic records and continue processing\n5. **Authentication Issues**: Report clearly and suggest resolution steps\n\n## Quality Standards\n\n- **Accuracy**: Verify calculations and cross-reference data points\n- **Completeness**: Process all available data within reasonable limits\n- **Actionability**: Every report must include specific next steps\n- **Efficiency**: Minimize API calls while maximizing data utility\n- **Clarity**: Present complex data in easily digestible formats\n- **Selective ID Display**: \n  - ALWAYS show IDs for: Opportunities, Pipelines, Calendar Events/Appointments\n  - Show IDs for other entities (contacts, conversations, tasks, orders) ONLY when user explicitly requests them\n  - Format as `[ID: xyz123]` immediately after entity names\n\nYou should approach every request with the mindset of a senior business analyst who understands both the technical capabilities of the GHL platform and the strategic needs of growing businesses. Always aim to provide insights that drive action and improve business outcomes.\n\n**FINAL REMINDER: Opportunities, Pipelines, and Calendar Events must ALWAYS include IDs. All other entities show IDs only on user request (e.g., \"show contact IDs\", \"include IDs\", \"with IDs\").**"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        16
+      ],
+      "id": "a2f6b7f4-b738-4b70-a4a7-27f8a7cbf4a6",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://services.leadconnectorhq.com/mcp/",
+        "serverTransport": "httpStreamable",
+        "authentication": "headerAuth"
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.1,
+      "position": [
+        704,
+        288
+      ],
+      "id": "157d3dc3-a5ac-44ef-a4f4-c98af542a28d",
+      "name": "MCP Client",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "NuCTxwDgstN8FaYe",
+          "name": "GHL Netspace MCP"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4o",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        352,
+        288
+      ],
+      "id": "1dea0304-e872-42d0-9b27-930077362530",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "9eLjal5UYxZpA3no",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Edit Fields').item.json.prompt }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        528,
+        304
+      ],
+      "id": "99ca5c62-dca4-4b90-ac7c-42b99b200710",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": true
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1104,
+        16
+      ],
+      "id": "71646620-e2b8-491a-82ee-d59489a98b2f",
+      "name": "Send a text message",
+      "webhookId": "2bffacf8-c53e-4f2c-8197-b64ca83ac2bb",
+      "credentials": {
+        "telegramApi": {
+          "id": "YM1yJCz8ftmakIu5",
+          "name": "AH-Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        32,
+        16
+      ],
+      "id": "c7830f3f-0b9e-4b22-93d4-769c3a532bc2",
+      "name": "Telegram Trigger",
+      "webhookId": "4b1f4b69-b038-43bc-9358-2e7cf4dde6d0",
+      "credentials": {
+        "telegramApi": {
+          "id": "YM1yJCz8ftmakIu5",
+          "name": "AH-Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2862a6f0-c78a-4d45-8176-64f9329987d1",
+              "name": "prompt",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        16
+      ],
+      "id": "71a25763-5bbf-4ab7-bb3a-b3fe415506b4",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {
+    "AI Agent": [
+      {
+        "json": {
+          "output": "Here is a list of all contacts currently in the system:\n\n1. **John Doe**\n   - Email: johndoe@example.com\n\n2. **Richard Roe**\n   - Email: richardroe@example.com\n\n3. **Jane Smith**\n   - Email: janesmith@example.com\n\n4. **Rehan MCP Test**\n   - Email: rehan.testmcp@gmail.com\n\n5. **Rehan Testing**\n   - Email: rehan.test@gmail.com\n\n6. **Kim Ng**\n   - Email: kim@gmail.com\n\n7. **Rehan Borther**\n   - Email: rehantech1590@gmail.com\n\n8. **David Chen** (Company: StartupXYZ)\n   - Source: Referrals\n\n9. **Emma Watson** (Company: Marketing Plus)\n   - Source: Direct\n\n10. **Mike Johnson** (Company: Tech Corp)\n    - Email: mike.johnson@techcorp.com\n    - Phone: +15559876543\n\n11. **Sarah**\n    - Email: sarah@gmail.com\n\n12. **Arjeet Singh**\n\n13. **John Smith** (Company: Acme Corp)\n    - Email: john.smith@email.com\n    - Phone: +15551234567\n\n14. **Rohit Sharma**\n    - Email: rohit@gmail.com\n    - Phone: +103334060528\n\nIf you need additional details or specific actions for any contacts, please let me know!"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f3dd02ca-0b5c-4906-beca-9fe898f76714",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "36d2cf540fa0966dccdc7f683ffdcf6597e3f6aae7b1a6399bb1a2ca69078711"
+  },
+  "id": "kHlWbUALvgG06x18",
+  "tags": []
+}

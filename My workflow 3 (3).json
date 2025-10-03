@@ -1,0 +1,435 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -3184,
+        192
+      ],
+      "id": "38a0f519-8bf3-4d69-b174-bbef06eb08d8",
+      "name": "When clicking 'Execute workflow'"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Generate array for 5 pages\nconst pages = [];\nfor (let i = 1; i <= 5; i++) {\n  pages.push({ page: i });\n}\nreturn pages.map(page => ({ json: page }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2992,
+        192
+      ],
+      "id": "191dde6b-2d68-4a9c-a051-7bfa2d84a33a",
+      "name": "Generate Pages (1-5)"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.au1.cliniko.com/v1/patients?page={{ $json.page }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "authorization",
+              "value": "Basic TVMweE56STFNVEF6TmpBNE5URXdNamcwT1RVNExUQmFia05VUlc1T1VVaExhR2hIY1ROWFRrSTBTV0pPZGpOaU5HWlZNM0k1LWF1MTo="
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Get Patients by Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -2736,
+        192
+      ],
+      "id": "26a26882-6ef6-4470-a055-b3b0521425ac"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract patients array and create individual patient items\nconst patients = $json.patients || [];\nconst results = [];\n\nfor (let i = 0; i < patients.length && i < 50; i++) {\n  results.push({\n    json: {\n      patient: patients[i],\n      patientId: patients[i].id,\n      patientIndex: i,\n      page: $('Get Patients by Page').item.json.page\n    }\n  });\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2480,
+        192
+      ],
+      "id": "88cea150-6a98-4cec-a709-1591427b41de",
+      "name": "Split Patients (Max 50)"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.au1.cliniko.com/v1/patients/{{ $json.patientId }}/appointments",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "authorization",
+              "value": "Basic TVMweE56STFNVEF6TmpBNE5URXdNamcwT1RVNExUQmFia05VUlc1T1VVaExhR2hIY1ROWFRrSTBTV0pPZGpOaU5HWlZNM0k1LWF1MTo="
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2240,
+        192
+      ],
+      "id": "3772c341-075b-441b-a292-2a0ac5821ff3",
+      "name": "Get Patient Appointments"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Read HTTP response\nconst resp = $input.first()?.json || {};\nconst appts = Array.isArray(resp.appointments) ? resp.appointments : [];\n\n// Format helper: MM/DD/YYYY (UTC to avoid timezone day-shift)\nconst fmtMDY = (iso) => {\n  if (!iso) return null;\n  const d = new Date(iso);\n  if (isNaN(d)) return null;\n  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');\n  const dd = String(d.getUTCDate()).padStart(2, '0');\n  const yyyy = d.getUTCFullYear();\n  return `${mm}/${dd}/${yyyy}`;\n};\n\n// Get patient info from previous node\nconst patientData = $('Split Patients (Max 50)').item.json;\n\n// Nothing to process\nif (appts.length === 0) {\n  return [{ json: { \n    message: 'No appointments found', \n    hasAppointments: false,\n    patientId: patientData.patientId,\n    patientName: patientData.patient.first_name + ' ' + patientData.patient.last_name,\n    page: patientData.page,\n    patientIndex: patientData.patientIndex\n  } }];\n}\n\n// Sort once by start time ASC (earliest first) and DESC (latest first)\nconst asc = [...appts].sort((a, b) => new Date(a.appointment_start) - new Date(b.appointment_start));\nconst desc = [...appts].sort((a, b) => new Date(b.appointment_start) - new Date(a.appointment_start));\n\nconst first = asc[0];\nconst last  = desc[0];\n\n// Extract practitioner link/ID from the *last* appt\nconst practitionerUrl = last?.practitioner?.links?.self || '';\nconst practitionerId  = practitionerUrl ? practitionerUrl.split('/').pop() : '';\n\n// Optional: patient id\nconst patientUrl = last?.patient?.links?.self || '';\nconst patientId  = patientUrl ? patientUrl.split('/').pop() : '';\n\nreturn [{\n  json: {\n    hasAppointments: true,\n    patientId: patientData.patientId,\n    patientName: patientData.patient.first_name + ' ' + patientData.patient.last_name,\n    page: patientData.page,\n    patientIndex: patientData.patientIndex,\n\n    // Dates formatted as MM/DD/YYYY (UTC)\n    first_appointment_start: fmtMDY(first?.appointment_start),\n    first_appointment_end:   fmtMDY(first?.appointment_end),\n    last_appointment_start:  fmtMDY(last?.appointment_start),\n    last_appointment_end:    fmtMDY(last?.appointment_end),\n\n    // Practitioner linkage for next HTTP\n    last_practitioner_url: practitionerUrl || null,\n    last_practitioner_id: practitionerId || null,\n\n    // Optional helpers\n    last_appointment_id: last?.id || null,\n    patient_id: patientId || null,\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1984,
+        192
+      ],
+      "id": "12dcf3f1-b4d6-4c70-a588-4955288d7290",
+      "name": "Process Patient Appointments"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0f180bda-43b3-4903-b744-3ffa58591a84",
+              "leftValue": "={{ $json.hasAppointments }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1728,
+        192
+      ],
+      "id": "9a16c636-73bf-475f-bcd3-6bba489c009a",
+      "name": "Has Appointments?"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.au1.cliniko.com/v1/practitioners/inactive",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "authorization",
+              "value": "Basic TVMweE56STFNVEF6TmpBNE5URXdNamcwT1RVNExUQmFia05VUlc1T1VVaExhR2hIY1ROWFRrSTBTV0pPZGpOaU5HWlZNM0k1LWF1MTo="
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1488,
+        96
+      ],
+      "id": "131d1d23-e086-46a3-b631-136187c64c52",
+      "name": "Get Inactive Practitioners",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get practitioners array from your HTTP node\nconst practitioners = $input.first().json.practitioners || [];\n\nconst inactiveIds = [];\nconst inactivePractitioners = [];\n\n// Loop through safely\nfor (const practitioner of practitioners) {\n  if (practitioner.active === false) {\n    inactiveIds.push(practitioner.id);\n    inactivePractitioners.push({\n      id: practitioner.id,\n      name: practitioner.label || `${practitioner.first_name || ''} ${practitioner.last_name || ''}`.trim()\n    });\n  }\n}\n\n// Get patient data from previous processing\nconst patientData = $('Process Patient Appointments').item.json;\n\nreturn [\n  {\n    json: {\n      inactiveIds,\n      inactivePractitioners,\n      ...patientData  // Include all patient data\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1232,
+        96
+      ],
+      "id": "e64dc50f-d4d2-413b-bf6b-d94394882537",
+      "name": "Process Inactive Practitioners"
+    },
+    {
+      "parameters": {
+        "jsCode": "const inactiveIds = $input.first().json.inactiveIds || [];\nconst inactivePractitioners = $input.first().json.inactivePractitioners || [];\nconst lastPractitionerId = $input.first().json.last_practitioner_id;\n\n// Check if exists\nconst exists = inactiveIds.includes(String(lastPractitionerId));\n\n// Find name if exists\nlet practitionerName = null;\nif (exists) {\n  const match = inactivePractitioners.find(p => String(p.id) === String(lastPractitionerId));\n  practitionerName = match ? match.name : null;\n}\n\n// Include all previous data\nconst inputData = $input.first().json;\n\nreturn [\n  {\n    json: {\n      ...inputData,\n      lastPractitionerId,\n      exists,\n      practitionerName\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -992,
+        96
+      ],
+      "id": "abf91957-bdf5-4267-a1c6-ec15ac24e27b",
+      "name": "Check Practitioner Status"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0f180bda-43b3-4903-b744-3ffa58591a84",
+              "leftValue": "={{ $json.exists }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -736,
+        96
+      ],
+      "id": "69e808eb-965d-4dfa-b7ec-5974140e7abc",
+      "name": "Is Practitioner Inactive?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nreturn {\n  json: {\n    status: \"Practitioner INACTIVE\",\n    patientName: data.patientName,\n    patientId: data.patientId,\n    page: data.page,\n    patientIndex: data.patientIndex,\n    practitionerName: data.practitionerName,\n    practitionerId: data.lastPractitionerId,\n    lastAppointmentDate: data.last_appointment_start\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        32
+      ],
+      "id": "df38d938-88ce-49ae-993e-baf7a659dff9",
+      "name": "Return Inactive Practitioner"
+    },
+    {
+      "parameters": {
+        "url": "={{ $input.first().json.last_practitioner_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "authorization",
+              "value": "Basic TVMweE56STFNVEF6TmpBNE5URXdNamcwT1RVNExUQmFia05VUlc1T1VVaExhR2hIY1ROWFRrSTBTV0pPZGpOaU5HWlZNM0k1LWF1MTo="
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -480,
+        144
+      ],
+      "id": "bc965fdc-3f2e-4921-8e09-b156337a9ebd",
+      "name": "Get Active Practitioner Details"
+    },
+    {
+      "parameters": {
+        "jsCode": "const practitionerData = $input.first().json;\nconst patientData = $('Check Practitioner Status').item.json;\n\nreturn {\n  json: {\n    status: \"Practitioner ACTIVE\",\n    patientName: patientData.patientName,\n    patientId: patientData.patientId,\n    page: patientData.page,\n    patientIndex: patientData.patientIndex,\n    practitionerName: practitionerData.label || `${practitionerData.first_name} ${practitionerData.last_name}`,\n    practitionerId: practitionerData.id,\n    practitionerActive: practitionerData.active,\n    lastAppointmentDate: patientData.last_appointment_start\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        144
+      ],
+      "id": "96d8a39d-b71e-490b-9704-1fe85360f1f7",
+      "name": "Format Active Practitioner Result"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Generate Pages (1-5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Pages (1-5)": {
+      "main": [
+        [
+          {
+            "node": "Get Patients by Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Patients by Page": {
+      "main": [
+        [
+          {
+            "node": "Split Patients (Max 50)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Patients (Max 50)": {
+      "main": [
+        [
+          {
+            "node": "Get Patient Appointments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Patient Appointments": {
+      "main": [
+        [
+          {
+            "node": "Process Patient Appointments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Patient Appointments": {
+      "main": [
+        [
+          {
+            "node": "Has Appointments?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Appointments?": {
+      "main": [
+        [
+          {
+            "node": "Get Inactive Practitioners",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Inactive Practitioners": {
+      "main": [
+        [
+          {
+            "node": "Process Inactive Practitioners",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Inactive Practitioners": {
+      "main": [
+        [
+          {
+            "node": "Check Practitioner Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Practitioner Status": {
+      "main": [
+        [
+          {
+            "node": "Is Practitioner Inactive?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Practitioner Inactive?": {
+      "main": [
+        [
+          {
+            "node": "Return Inactive Practitioner",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Active Practitioner Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Active Practitioner Details": {
+      "main": [
+        [
+          {
+            "node": "Format Active Practitioner Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4fba87d4-08c9-45b1-8ef8-44c447ea994c",
+  "meta": {
+    "instanceId": "fffe149b18078e6f22b2679bc42464a21202edecbbfc3f6ceee00549d01842f8"
+  },
+  "id": "mc14RY7UOznEy101",
+  "tags": []
+}

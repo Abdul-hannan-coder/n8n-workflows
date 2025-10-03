@@ -1,0 +1,228 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "={{ $json.url || \"https://api.au1.cliniko.com/v1/patients?page=1&per_page=5\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "authorization",
+              "value": "Basic TVMweE56STFNVEF6TmpBNE5URXdNamcwT1RVNExUQmFia05VUlc1T1VVaExhR2hIY1ROWFRrSTBTV0pPZGpOaU5HWlZNM0k1LWF1MTo="
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -256,
+        360
+      ],
+      "id": "3e2754d7-40fe-46a6-8ce1-aca3e03d4956"
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $json;\n\n// Default: no next link\nlet next = null;\nlet nextPage = null;\n\n// If Cliniko gives us a next link\nif (response.links && response.links.next) {\n  next = response.links.next;\n\n  // Extract page number from the next link\n  const match = next.match(/page=(\\d+)/);\n  if (match) {\n    nextPage = parseInt(match[1], 10);\n  }\n}\n\n// Limit to 5 pages max\nconst maxPages = 5;\nif (nextPage && nextPage > maxPages) {\n  next = null; // stop the loop\n}\n\nreturn [\n  {\n    json: {\n      patients: response.patients,\n      next,\n      nextPage\n    }\n  }\n];\n"
+      },
+      "name": "Extract Next URL",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        288
+      ],
+      "id": "f194a5c3-7068-40fe-a3d6-1c9f5e0ab0e1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "leftValue": "={{$json.next}}",
+              "operation": "notEmpty",
+              "id": "bf6d21a9-0af5-494d-95ef-58644f2e43cc"
+            },
+            {
+              "id": "ada0f4de-ab9b-43e1-88bd-145a2673d3d6",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "name": "Has Next?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        192,
+        288
+      ],
+      "id": "51f6719f-f659-424e-a7e7-1d0bcd4fe3a8"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "url",
+              "value": "={{$json.next}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Set Next URL",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        416,
+        192
+      ],
+      "id": "17562a7e-f39e-4779-9c15-ead9f4307593"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        360
+      ],
+      "id": "e3cd509a-cf75-4dbc-b4b5-9217e53c9a7f",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all incoming items (all loop pages)\nconst items = $items(\"Extract Next URL\", 0, 0);\n\n// Collect all patients from every page\nlet allPatients = [];\n\nfor (const item of items) {\n  if (item.json.patients) {\n    allPatients = allPatients.concat(item.json.patients);\n  }\n}\n\n// Return them as a single array\nreturn [\n  {\n    json: {\n      totalPatients: allPatients.length,\n      patients: allPatients\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        384
+      ],
+      "id": "4c5e7bfb-2897-4b63-8734-2a1992f79f81",
+      "name": "Code"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        640,
+        360
+      ],
+      "id": "7c46fd70-1cdc-417e-844b-7f00a02ccdf7",
+      "name": "Wait",
+      "webhookId": "d6f829bb-3e0d-49c3-a8ab-61e383714b08"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Extract Next URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Next URL": {
+      "main": [
+        [
+          {
+            "node": "Has Next?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Next?": {
+      "main": [
+        [
+          {
+            "node": "Set Next URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Next URL": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9937e860-e580-4fc2-93b7-f042b23fda5c",
+  "meta": {
+    "instanceId": "fffe149b18078e6f22b2679bc42464a21202edecbbfc3f6ceee00549d01842f8"
+  },
+  "id": "mc14RY7UOznEy101",
+  "tags": []
+}
